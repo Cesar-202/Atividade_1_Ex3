@@ -1,60 +1,59 @@
-import './style.css'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import { setupCounter } from './counter.js'
+import * as BABYLON from "@babylonjs/core";
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+// ===================================================================
+// AS DUAS ÚNICAS LINHAS QUE VOCÊ DEVE ALTERAR NESTE ARQUIVO:
+const CURSO_X_MM = 0;   // <-- troque para 0 ou 200
+const CURSO_Y_MM = 0;   // <-- troque para 0 ou 200
+// ===================================================================
 
-<div class="ticks"></div>
+const ESCALA = 100; // 1 unidade Babylon = 100 mm
+const x = CURSO_X_MM / ESCALA;
+const z = CURSO_Y_MM / ESCALA; // "Y" do artigo mapeado para o eixo Z do Babylon
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+const canvas = document.getElementById("renderCanvas");
+const engine = new BABYLON.Engine(canvas, true);
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+const createScene = function () {
+  const scene = new BABYLON.Scene(engine);
+  scene.clearColor = new BABYLON.Color4(0.09, 0.1, 0.15, 1);
 
-setupCounter(document.querySelector('#counter'))
+  const camera = new BABYLON.ArcRotateCamera(
+    "camera", -Math.PI / 3, Math.PI / 3, 5, new BABYLON.Vector3(1, 0, 1), scene
+  );
+  camera.attachControl(canvas, true);
+
+  const light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), scene);
+
+  // Trilho fixo do eixo X (curso de 0 a 200mm = 0 a 2 unidades)
+  const trilhoX = BABYLON.MeshBuilder.CreateBox("trilhoX", { width: 2.2, height: 0.08, depth: 0.08 }, scene);
+  trilhoX.position = new BABYLON.Vector3(1, 0, 0);
+
+  // Trilho fixo do eixo Y (curso de 0 a 200mm = 0 a 2 unidades)
+  const trilhoY = BABYLON.MeshBuilder.CreateBox("trilhoY", { width: 0.08, height: 0.08, depth: 2.2 }, scene);
+  trilhoY.position = new BABYLON.Vector3(0, 0, 1);
+
+  // Carro/garra: sua posição é definida pelos dois valores no topo do arquivo
+  const carro = BABYLON.MeshBuilder.CreateBox("carro", { size: 0.25 }, scene);
+  carro.position = new BABYLON.Vector3(x, 0.15, z);
+
+  const matTrilho = new BABYLON.StandardMaterial("matTrilho", scene);
+  matTrilho.diffuseColor = new BABYLON.Color3(0.15, 0.25, 0.55);
+  trilhoX.material = matTrilho;
+  trilhoY.material = matTrilho;
+
+  const matCarro = new BABYLON.StandardMaterial("matCarro", scene);
+  matCarro.diffuseColor = new BABYLON.Color3(0.85, 0.65, 0.15);
+  carro.material = matCarro;
+
+  return scene;
+};
+
+const scene = createScene();
+
+engine.runRenderLoop(function () {
+  scene.render();
+});
+
+window.addEventListener("resize", function () {
+  engine.resize();
+});
